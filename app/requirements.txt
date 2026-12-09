@@ -1,0 +1,8 @@
+# Runtime dependencies baked into the Lambda image.
+# boto3 ships in the Lambda base image, but we pin our own copy so local tests
+# and Lambda run the same version.
+boto3==1.44.21
+fastapi==0.166.0
+mangum==0.22.0
+httpx==0.29.0
+pydantic==2.13.5

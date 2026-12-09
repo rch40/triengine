@@ -1,0 +1,3 @@
+# Copy to terraform.tfvars (gitignored).
+# image_tag   = "<printed by scripts/build_and_push.sh>"
+# alarm_email = "you@example.com"

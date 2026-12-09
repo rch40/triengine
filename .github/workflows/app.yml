@@ -1,0 +1,55 @@
+# TriEngine application workflow: lint, test, build and scan the Lambda image.
+#
+# The image is not pushed from CI yet: pushing to ECR needs AWS credentials,
+# and this account can't create the GitHub OIDC provider until advanced
+# features are activated. Until then, push with scripts/build_and_push.sh.
+
+name: app
+
+on:
+  pull_request:
+    paths: ["app/**", ".github/workflows/app.yml"]
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/app.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: app
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: app/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff format --check .
+      - run: ruff check .
+      # AWS is mocked with moto; no credentials needed.
+      - run: pytest -q
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build (same flags as scripts/build_and_push.sh)
+        run: docker build --platform linux/amd64 --provenance=false -t triengine:${{ github.sha }} .
+      # Pinned to a commit SHA, not a tag: trivy-action's tags were hijacked in
+      # March 2026 (CVE-2026-33634). This SHA is release v0.36.0.
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8
+        with:
+          image-ref: triengine:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
