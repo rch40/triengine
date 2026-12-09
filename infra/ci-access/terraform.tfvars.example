@@ -1,0 +1,5 @@
+# Copy to terraform.tfvars (git-ignored) and fill in.
+region             = "us-east-2"
+state_bucket       = "triengine-tfstate-ACCOUNT_ID-us-east-2"
+github_repo        = "rch40/triengine"
+deploy_environment = "production"
