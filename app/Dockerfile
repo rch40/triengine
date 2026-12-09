@@ -8,6 +8,19 @@ RUN pip install --no-cache-dir --target /asset -r /tmp/requirements.txt
 
 # ---- runtime stage: base image + dependencies + our code, nothing else ----
 FROM public.ecr.aws/lambda/python:3.13
+
+# Security patches. AWS rebuilds this base image often, but Amazon Linux OS
+# fixes can land in the package repos first, so upgrade at build time. The
+# skip_if_unavailable=0 makes the build fail if the repo can't be reached,
+# instead of silently shipping unpatched packages.
+# pip isn't needed at runtime, and its vendored libraries (msgpack, urllib3,
+# setuptools) show up in scanners, so remove it from the final image.
+RUN dnf -y upgrade --refresh --setopt=amazonlinux.skip_if_unavailable=0 \
+    && dnf clean all \
+    && rm -rf /var/cache/dnf \
+    && python3 -m pip uninstall -y pip \
+    && rm -rf /var/lang/lib/python3.13/ensurepip
+
 COPY --from=build /asset ${LAMBDA_TASK_ROOT}
 COPY src/triengine ${LAMBDA_TASK_ROOT}/triengine
 
